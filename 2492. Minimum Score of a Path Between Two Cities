@@ -1,0 +1,41 @@
+import java.util.*;
+
+class Solution {
+    public int minScore(int n, int[][] roads) {
+        List<int[]>[] adj = new ArrayList[n + 1];
+        for (int i = 1; i <= n; i++) {
+            adj[i] = new ArrayList<>();
+        }
+
+        for (int[] road : roads) {
+            int u = road[0];
+            int v = road[1];
+            int dist = road[2];
+            adj[u].add(new int[]{v, dist});
+            adj[v].add(new int[]{u, dist});
+        }
+
+        boolean[] visited = new boolean[n + 1];
+        Queue<Integer> queue = new ArrayDeque<>();
+        queue.offer(1);
+        visited[1] = true;
+
+        int minScore = Integer.MAX_VALUE;
+
+        while (!queue.isEmpty()) {
+            int curr = queue.poll();
+            for (int[] edge : adj[curr]) {
+                int next = edge[0];
+                int dist = edge[1];
+                minScore = Math.min(minScore, dist);
+
+                if (!visited[next]) {
+                    visited[next] = true;
+                    queue.offer(next);
+                }
+            }
+        }
+
+        return minScore;
+    }
+}
