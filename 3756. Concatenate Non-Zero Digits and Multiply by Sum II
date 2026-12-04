@@ -1,0 +1,82 @@
+class Solution {
+    private static final long MOD = 1_000_000_007L;
+
+    public int[] sumAndMultiply(String s, int[][] queries) {
+        int m = s.length();
+
+        int[] nzDigits = new int[m];
+        int[] sToNzIdx = new int[m];
+        int k = 0;
+
+        for (int i = 0; i < m; i++) {
+            int d = s.charAt(i) - '0';
+            if (d != 0) {
+                nzDigits[k] = d;
+                sToNzIdx[i] = k;
+                k++;
+            } else {
+                sToNzIdx[i] = -1;
+            }
+        }
+
+        // nextNz[i]: first non-zero index in nzDigits at or after s[i]
+        int[] nextNz = new int[m];
+        int nxt = k;
+        for (int i = m - 1; i >= 0; i--) {
+            if (sToNzIdx[i] != -1) {
+                nxt = sToNzIdx[i];
+            }
+            nextNz[i] = nxt;
+        }
+
+        // prevNz[i]: last non-zero index in nzDigits at or before s[i]
+        int[] prevNz = new int[m];
+        int prv = -1;
+        for (int i = 0; i < m; i++) {
+            if (sToNzIdx[i] != -1) {
+                prv = sToNzIdx[i];
+            }
+            prevNz[i] = prv;
+        }
+
+        long[] prefNum = new long[k + 1];
+        long[] prefSum = new long[k + 1];
+        long[] pow10 = new long[k + 1];
+        pow10[0] = 1L;
+
+        for (int i = 0; i < k; i++) {
+            int d = nzDigits[i];
+            prefNum[i + 1] = (prefNum[i] * 10L + d) % MOD;
+            prefSum[i + 1] = prefSum[i] + d;
+            pow10[i + 1] = (pow10[i] * 10L) % MOD;
+        }
+
+        int qLen = queries.length;
+        int[] ans = new int[qLen];
+
+        for (int i = 0; i < qLen; i++) {
+            int l = queries[i][0];
+            int r = queries[i][1];
+
+            int a = nextNz[l];
+            int b = prevNz[r];
+
+            if (a > b) {
+                ans[i] = 0;
+                continue;
+            }
+
+            int len = b - a + 1;
+            long shiftedPrefix = (prefNum[a] * pow10[len]) % MOD;
+            long x = (prefNum[b + 1] - shiftedPrefix) % MOD;
+            if (x < 0) {
+                x += MOD;
+            }
+
+            long sum = prefSum[b + 1] - prefSum[a];
+            ans[i] = (int) ((x * (sum % MOD)) % MOD);
+        }
+
+        return ans;
+    }
+}
