@@ -1,0 +1,39 @@
+import java.util.*;
+
+class Solution {
+    private Map<Integer, Deque<Integer>> adj = new HashMap<>();
+    private List<int[]> path = new ArrayList<>();
+
+    public int[][] validArrangement(int[][] pairs) {
+        Map<Integer, Integer> degreeDiff = new HashMap<>();
+
+        for (int[] p : pairs) {
+            int u = p[0], v = p[1];
+            adj.computeIfAbsent(u, k -> new ArrayDeque<>()).addLast(v);
+            // Net degree change: +1 for outgoing edge from u, -1 for incoming edge to v
+            degreeDiff.put(u, degreeDiff.getOrDefault(u, 0) + 1);
+            degreeDiff.put(v, degreeDiff.getOrDefault(v, 0) - 1);
+        }
+
+        int start = pairs[0][0];
+        for (Map.Entry<Integer, Integer> entry : degreeDiff.entrySet()) {
+            if (entry.getValue() == 1) {
+                start = entry.getKey();
+                break;
+            }
+        }
+
+        dfs(start);
+        Collections.reverse(path);
+        return path.toArray(new int[pairs.length][2]);
+    }
+
+    private void dfs(int u) {
+        Deque<Integer> neighbors = adj.get(u);
+        while (neighbors != null && !neighbors.isEmpty()) {
+            int v = neighbors.removeFirst();
+            dfs(v);
+            path.add(new int[]{u, v});
+        }
+    }
+}
