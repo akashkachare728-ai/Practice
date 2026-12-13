@@ -1,0 +1,59 @@
+import java.util.Arrays;
+
+class Solution {
+    public int[] gcdValues(int[] nums, long[] queries) {
+        int maxVal = 0;
+        for (int num : nums) {
+            if (num > maxVal) {
+                maxVal = num;
+            }
+        }
+
+        int[] freq = new int[maxVal + 1];
+        for (int num : nums) {
+            freq[num]++;
+        }
+
+        // exactGcd[g] = number of pairs (i, j) with i < j such that gcd(nums[i], nums[j]) == g
+        long[] exactGcd = new long[maxVal + 1];
+
+        for (int g = maxVal; g >= 1; g--) {
+            long multiplesCount = 0;
+            for (int multiple = g; multiple <= maxVal; multiple += g) {
+                multiplesCount += freq[multiple];
+            }
+
+            long totalPairsWithMultipleG = multiplesCount * (multiplesCount - 1) / 2;
+
+            long largerMultiplesPairs = 0;
+            for (int multiple = 2 * g; multiple <= maxVal; multiple += g) {
+                largerMultiplesPairs += exactGcd[multiple];
+            }
+
+            exactGcd[g] = totalPairsWithMultipleG - largerMultiplesPairs;
+        }
+
+        // prefix[g] = total number of pairs with gcd <= g
+        long[] prefix = new long[maxVal + 1];
+        for (int g = 1; g <= maxVal; g++) {
+            prefix[g] = prefix[g - 1] + exactGcd[g];
+        }
+
+        int[] ans = new int[queries.length];
+        for (int i = 0; i < queries.length; i++) {
+            long targetRank = queries[i] + 1; // 1-based position in sorted gcdPairs
+            int idx = Arrays.binarySearch(prefix, 1, maxVal + 1, targetRank);
+            if (idx < 0) {
+                idx = -idx - 1;
+            } else {
+                // Find the first index with prefix[idx] == targetRank
+                while (idx > 1 && prefix[idx - 1] == targetRank) {
+                    idx--;
+                }
+            }
+            ans[i] = idx;
+        }
+
+        return ans;
+    }
+}
