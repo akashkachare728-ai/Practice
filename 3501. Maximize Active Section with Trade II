@@ -1,0 +1,107 @@
+import java.util.*;
+
+class Solution {
+    public List<Integer> maxActiveSectionsAfterTrade(String s, int[][] queries) {
+        int n = s.length();
+        int totalOnes = 0;
+        
+        // Record all contiguous blocks of '0's
+        List<int[]> zeros = new ArrayList<>();
+        int[] zeroAt = new int[n];
+        Arrays.fill(zeroAt, -1);
+        
+        for (int i = 0; i < n; ) {
+            if (s.charAt(i) == '1') {
+                totalOnes++;
+                i++;
+            } else {
+                int j = i;
+                int id = zeros.size();
+                while (j < n && s.charAt(j) == '0') {
+                    zeroAt[j] = id;
+                    j++;
+                }
+                zeros.add(new int[]{i, j - 1});
+                i = j;
+            }
+        }
+        
+        int m = zeros.size();
+        // Precompute next/prev zero block index for O(1) boundary lookup
+        int[] nextZero = new int[n];
+        int last = m;
+        for (int i = n - 1; i >= 0; i--) {
+            if (zeroAt[i] != -1) last = zeroAt[i];
+            nextZero[i] = last;
+        }
+        
+        int[] prevZero = new int[n];
+        last = -1;
+        for (int i = 0; i < n; i++) {
+            if (zeroAt[i] != -1) last = zeroAt[i];
+            prevZero[i] = last;
+        }
+        
+        // Build Sparse Table over pairSum[i] = len(zeros[i]) + len(zeros[i + 1])
+        int pCount = Math.max(0, m - 1);
+        int LOG = 1;
+        while ((1 << LOG) <= pCount) LOG++;
+        int[][] st = new int[LOG][pCount];
+        
+        for (int i = 0; i < pCount; i++) {
+            int len1 = zeros.get(i)[1] - zeros.get(i)[0] + 1;
+            int len2 = zeros.get(i + 1)[1] - zeros.get(i + 1)[0] + 1;
+            st[0][i] = len1 + len2;
+        }
+        
+        for (int k = 1; k < LOG; k++) {
+            for (int i = 0; i + (1 << k) <= pCount; i++) {
+                st[k][i] = Math.max(st[k - 1][i], st[k - 1][i + (1 << (k - 1))]);
+            }
+        }
+        
+        int[] lg = new int[pCount + 1];
+        for (int i = 2; i <= pCount; i++) {
+            lg[i] = lg[i / 2] + 1;
+        }
+        
+        List<Integer> result = new ArrayList<>(queries.length);
+        
+        for (int[] q : queries) {
+            int l = q[0], r = q[1];
+            int L = nextZero[l];
+            int R = prevZero[r];
+            
+            // Fewer than 2 zero-blocks in [l, r] -> no trade possible
+            if (L >= R) {
+                result.add(totalOnes);
+                continue;
+            }
+            
+            int bestGain = 0;
+            
+            // 1. Check leftmost pair (L, L + 1)
+            int lenL = Math.min(zeros.get(L)[1], r) - Math.max(zeros.get(L)[0], l) + 1;
+            int lenL1 = Math.min(zeros.get(L + 1)[1], r) - Math.max(zeros.get(L + 1)[0], l) + 1;
+            bestGain = Math.max(bestGain, lenL + lenL1);
+            
+            // 2. Check rightmost pair (R - 1, R)
+            int lenR1 = Math.min(zeros.get(R - 1)[1], r) - Math.max(zeros.get(R - 1)[0], l) + 1;
+            int lenR = Math.min(zeros.get(R)[1], r) - Math.max(zeros.get(R)[0], l) + 1;
+            bestGain = Math.max(bestGain, lenR1 + lenR);
+            
+            // 3. Check fully contained middle pairs [L + 1, R - 2] in O(1)
+            if (L + 1 <= R - 2) {
+                int ql = L + 1;
+                int qr = R - 2;
+                int k = lg[qr - ql + 1];
+                int midMax = Math.max(st[k][ql], st[k][qr - (1 << k) + 1]);
+                bestGain = Math.max(bestGain, midMax);
+            }
+            
+            result.add(totalOnes + bestGain);
+        }
+        
+        return result;
+    }
+}
