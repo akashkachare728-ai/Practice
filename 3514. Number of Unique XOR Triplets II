@@ -1,0 +1,31 @@
+class Solution {
+    public int uniqueXorTriplets(int[] nums) {
+        int MAX_XOR = 2048; // Since max(nums[i]) <= 1500 < 2^11
+        boolean[] pairXor = new boolean[MAX_XOR];
+        int n = nums.length;
+
+        // Step 1: Record all possible XORs of two elements
+        for (int i = 0; i < n; i++) {
+            for (int j = i; j < n; j++) {
+                pairXor[nums[i] ^ nums[j]] = true;
+            }
+        }
+
+        // Step 2: Combine every reachable pair XOR with every element in nums
+        boolean[] tripletXor = new boolean[MAX_XOR];
+        for (int p = 0; p < MAX_XOR; p++) {
+            if (!pairXor[p]) continue;
+            for (int x : nums) {
+                tripletXor[p ^ x] = true;
+            }
+        }
+
+        // Step 3: Count unique triplet XOR values
+        int count = 0;
+        for (boolean exists : tripletXor) {
+            if (exists) count++;
+        }
+
+        return count;
+    }
+}
