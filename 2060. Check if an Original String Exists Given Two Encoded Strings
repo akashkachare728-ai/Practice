@@ -1,0 +1,62 @@
+class Solution {
+    public boolean possiblyEquals(String s1, String s2) {
+        int n = s1.length();
+        int m = s2.length();
+        Boolean[][][] memo = new Boolean[n + 1][m + 1][2000];
+        return dfs(s1, s2, 0, 0, 0, memo);
+    }
+
+    private boolean dfs(String s1, String s2, int i, int j, int diff, Boolean[][][] memo) {
+        if (i == s1.length() && j == s2.length()) {
+            return diff == 0;
+        }
+        if (memo[i][j][diff + 1000] != null) {
+            return memo[i][j][diff + 1000];
+        }
+
+        boolean res = false;
+
+        // Case 1: s1[i] is a digit -> try all possible numeric splits (up to 3 digits)
+        if (i < s1.length() && Character.isDigit(s1.charAt(i))) {
+            int val = 0;
+            for (int k = i; k < s1.length() && Character.isDigit(s1.charAt(k)); k++) {
+                val = val * 10 + (s1.charAt(k) - '0');
+                if (dfs(s1, s2, k + 1, j, diff + val, memo)) {
+                    res = true;
+                    break;
+                }
+            }
+        }
+        // Case 2: s2[j] is a digit -> try all possible numeric splits (up to 3 digits)
+        else if (j < s2.length() && Character.isDigit(s2.charAt(j))) {
+            int val = 0;
+            for (int k = j; k < s2.length() && Character.isDigit(s2.charAt(k)); k++) {
+                val = val * 10 + (s2.charAt(k) - '0');
+                if (dfs(s1, s2, i, k + 1, diff - val, memo)) {
+                    res = true;
+                    break;
+                }
+            }
+        }
+        // Case 3: Both are aligned (diff == 0) -> letters must match
+        else if (diff == 0) {
+            if (i < s1.length() && j < s2.length() && s1.charAt(i) == s2.charAt(j)) {
+                res = dfs(s1, s2, i + 1, j + 1, 0, memo);
+            }
+        }
+        // Case 4: s1 has more wildcards -> match one against s2[j]
+        else if (diff > 0) {
+            if (j < s2.length()) {
+                res = dfs(s1, s2, i, j + 1, diff - 1, memo);
+            }
+        }
+        // Case 5: s2 has more wildcards -> match one against s1[i]
+        else {
+            if (i < s1.length()) {
+                res = dfs(s1, s2, i + 1, j, diff + 1, memo);
+            }
+        }
+
+        return memo[i][j][diff + 1000] = res;
+    }
+}
