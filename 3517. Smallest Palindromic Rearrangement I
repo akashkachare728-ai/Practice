@@ -1,0 +1,30 @@
+class Solution {
+    public String smallestPalindrome(String s) {
+        int n = s.length();
+        int half = n / 2;
+        int[] freq = new int[26];
+
+        // Count characters in the first half
+        for (int i = 0; i < half; i++) {
+            freq[s.charAt(i) - 'a']++;
+        }
+
+        // Build the sorted first half using counting sort
+        StringBuilder firstHalf = new StringBuilder(half);
+        for (int c = 0; c < 26; c++) {
+            while (freq[c]-- > 0) {
+                firstHalf.append((char) ('a' + c));
+            }
+        }
+
+        // Combine: firstHalf + (middle char if odd) + reverse(firstHalf)
+        StringBuilder result = new StringBuilder(n);
+        result.append(firstHalf);
+        if (n % 2 == 1) {
+            result.append(s.charAt(half));
+        }
+        result.append(firstHalf.reverse());
+
+        return result.toString();
+    }
+}
