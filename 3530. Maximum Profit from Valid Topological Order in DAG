@@ -1,0 +1,47 @@
+import java.util.Arrays;
+
+class Solution {
+    public int maxProfit(int n, int[][] edges, int[] score) {
+        // Fast path: if there are no edges, sort scores ascending
+        if (edges.length == 0) {
+            Arrays.sort(score);
+            int total = 0;
+            for (int i = 0; i < n; i++) {
+                total += score[i] * (i + 1);
+            }
+            return total;
+        }
+
+        // pre[v] stores a bitmask of all prerequisites of node v
+        int[] pre = new int[n];
+        for (int[] e : edges) {
+            pre[e[1]] |= (1 << e[0]);
+        }
+
+        int totalMasks = 1 << n;
+        int[] dp = new int[totalMasks];
+        Arrays.fill(dp, -1);
+        dp[0] = 0;
+
+        for (int mask = 0; mask < totalMasks; mask++) {
+            if (dp[mask] == -1) continue;
+
+            int pos = Integer.bitCount(mask) + 1;
+            int currentProfit = dp[mask];
+
+            for (int i = 0; i < n; i++) {
+                int bit = 1 << i;
+                // Check if node i is unvisited and all its prerequisites are visited
+                if ((mask & bit) == 0 && (mask & pre[i]) == pre[i]) {
+                    int nextMask = mask | bit;
+                    int nextProfit = currentProfit + score[i] * pos;
+                    if (nextProfit > dp[nextMask]) {
+                        dp[nextMask] = nextProfit;
+                    }
+                }
+            }
+        }
+
+        return dp[totalMasks - 1];
+    }
+}
